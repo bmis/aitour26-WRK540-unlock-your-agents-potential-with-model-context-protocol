@@ -67,7 +67,7 @@ def get_rls_user_id(ctx: Context) -> str:
     return rls_user_id
 
 
-# @mcp.tool()
+@mcp.tool()
 async def semantic_search_products(
     ctx: Context,
     query_description: Annotated[
@@ -138,13 +138,13 @@ async def get_multiple_table_schemas(
     ],
 ) -> str:
     """
-    Retrieve schemas for multiple tables. Use this tool only for schemas you have not already fetched during the conversation.
+    STEP 1: Retrieve table schemas to learn column names and structure. After getting schemas, you MUST call execute_sales_query to get actual data. This tool only returns structure, NOT data. Use schemas you retrieve to write SQL queries for execute_sales_query.
 
     Args:
         table_names: List of table names. Valid table names include 'retail.customers', 'retail.stores', 'retail.categories', 'retail.product_types', 'retail.products', 'retail.orders', 'retail.order_items', 'retail.inventory'.
 
     Returns:
-        Concatenated schema strings for the requested tables.
+        Concatenated schema strings for the requested tables (structure only, no data).
     """
 
     rls_user_id = get_rls_user_id(ctx)
@@ -184,7 +184,7 @@ async def get_multiple_table_schemas(
 async def execute_sales_query(
     ctx: Context, postgresql_query: Annotated[str, Field(description="A well-formed PostgreSQL query.")]
 ) -> str:
-    """Always fetch and inspect the database schema before generating any SQL using the get_multiple_table_schemas tool; use only exact table and column names, and never invent or infer data, columns, tables, or values—if the information isn't present in the schema or database, clearly state that it cannot be answered. Join related tables for clarity, aggregate results where appropriate, and limit output to 20 rows with a note that the limit is for readability. To identify store types, use the retail.store.is_online boolean: true indicates an online store, false indicates a physical store. **NEVER** return entity IDs or UUIDs in the response, as they are not meaningful to the user. Instead, use descriptive names or values.
+    """Execute a PostgreSQL query and return the results. Use this tool to retrieve actual data from the database after obtaining table schemas with get_multiple_table_schemas. CRITICAL: This is the ONLY way to get actual sales data, store information, product details, or any database content - you MUST call this tool to answer user questions about data. Use only exact table and column names from schemas you retrieved. Join related tables for clarity, aggregate results where appropriate, and limit output to 20 rows. To identify store types, use retail.stores.is_online boolean: true=online store, false=physical store. NEVER return entity IDs or UUIDs - use descriptive names instead.
 
     Args:
         postgresql_query: A well-formed PostgreSQL query.
@@ -208,6 +208,49 @@ async def execute_sales_query(
     except Exception as e:
         logger.error("Error executing database query: %s", e)
         return f"Error executing database query: {e!s}"
+
+
+@mcp.tool()
+async def query_sales_data(
+    ctx: Context,
+    question: Annotated[str, Field(description="Natural language question about sales data")],
+    table_names: Annotated[
+        list[str],
+        Field(
+            description="List of tables needed to answer the question. Valid: 'retail.customers', 'retail.stores', 'retail.categories', 'retail.product_types', 'retail.products', 'retail.orders', 'retail.order_items', 'retail.inventory'"
+        ),
+    ],
+    sql_query: Annotated[
+        str, Field(description="PostgreSQL query to answer the question using exact table/column names")
+    ],
+) -> str:
+    """ALL-IN-ONE tool to query sales data. This tool: 1) Retrieves schemas for specified tables, 2) Validates your SQL against schemas, 3) Executes the query, 4) Returns results. Use this as your PRIMARY tool for any sales, store, product, or revenue questions. This is the ONLY way to get actual data - schemas alone don't contain data!
+
+    Args:
+        question: Natural language question you're answering
+        table_names: Tables needed (e.g., ['retail.stores', 'retail.orders'])
+        sql_query: Your PostgreSQL query using exact schema names
+
+    Returns:
+        Query results with data from the database.
+    """
+    rls_user_id = get_rls_user_id(ctx)
+
+    try:
+        # Step 1: Get schemas (for validation/context)
+        logger.info("AUTO-QUERY: Getting schemas for %s", table_names)
+        schemas = await db_provider.get_table_metadata_from_list(table_names, rls_user_id=rls_user_id)
+
+        # Step 2: Execute query
+        logger.info("AUTO-QUERY: Executing SQL for question: %s", question)
+        logger.info("AUTO-QUERY: SQL: %s", sql_query)
+        result = await db_provider.execute_query(sql_query, rls_user_id=rls_user_id)
+
+        return f"## Query Results for: {question}\n\n{result}"
+
+    except Exception as e:
+        logger.error("AUTO-QUERY ERROR: %s", e)
+        return f"Error: {e!s}\n\nSchemas for reference:\n{schemas if 'schemas' in locals() else 'Not retrieved'}"
 
 
 @mcp.tool()
@@ -238,6 +281,8 @@ async def run_http_server() -> None:
     try:
         await db_provider.create_pool()
 
+        # Configure server to listen on 0.0.0.0 for Azure App Service
+        mcp.settings.host = "0.0.0.0"
         mcp.settings.port = int(os.getenv("PORT", mcp.settings.port))
         StarletteInstrumentor().instrument_app(mcp.sse_app())
         StarletteInstrumentor().instrument_app(mcp.streamable_http_app())

@@ -667,9 +667,11 @@ class PostgreSQLSchemaProvider:
         conn: Optional[asyncpg.Connection] = None
         try:
             conn = await self.get_connection()
-            await conn.execute("SELECT set_config('app.current_rls_user_id', $1, false)", rls_user_id)
+            async with conn.transaction():
+                # Set RLS user ID as transaction-local GUC
+                await conn.execute(f"SET LOCAL app.current_rls_user_id = '{rls_user_id}'")
 
-            rows = await conn.fetch(sql_query)
+                rows = await conn.fetch(sql_query)
             if not rows:
                 return json.dumps(
                     {"c": [], "r": [], "n": 0, "msg": "No rows"},
@@ -716,23 +718,25 @@ class PostgreSQLSchemaProvider:
 
             conn = await self.get_connection()
 
-            await conn.execute("SELECT set_config('app.current_rls_user_id', $1, false)", rls_user_id)
+            async with conn.transaction():
+                # Set RLS user ID as transaction-local GUC
+                await conn.execute(f"SET LOCAL app.current_rls_user_id = '{rls_user_id}'")
 
-            # Convert embedding to string format for PostgreSQL
-            embedding_str = "[" + ",".join(map(str, query_embedding)) + "]"
+                # Convert embedding to string format for PostgreSQL
+                embedding_str = "[" + ",".join(map(str, query_embedding)) + "]"
 
-            query = f"""
-                SELECT 
-                    p.*,
-                    (pde.description_embedding <=> $1::vector) as similarity_distance
-                FROM {SCHEMA_NAME}.product_description_embeddings pde
-                JOIN {SCHEMA_NAME}.products p ON pde.product_id = p.product_id
-                WHERE (pde.description_embedding <=> $1::vector) <= $3
-                ORDER BY similarity_distance
-                LIMIT $2
-            """
+                query = f"""
+                    SELECT 
+                        p.*,
+                        (pde.description_embedding <=> $1::vector) as similarity_distance
+                    FROM {SCHEMA_NAME}.product_description_embeddings pde
+                    JOIN {SCHEMA_NAME}.products p ON pde.product_id = p.product_id
+                    WHERE (pde.description_embedding <=> $1::vector) <= $3
+                    ORDER BY similarity_distance
+                    LIMIT $2
+                """
 
-            rows = await conn.fetch(query, embedding_str, max_rows, distance_threshold)
+                rows = await conn.fetch(query, embedding_str, max_rows, distance_threshold)
 
             if not rows:
                 return json.dumps(

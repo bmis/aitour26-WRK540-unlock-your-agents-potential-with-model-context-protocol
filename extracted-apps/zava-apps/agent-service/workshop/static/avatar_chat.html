@@ -1,0 +1,724 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Tauron - Asystent Głosowy z Chatem</title>
+    <link rel="icon" type="image/x-icon" href="/favicon.ico">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            padding: 20px;
+        }
+
+        .main-container {
+            display: flex;
+            gap: 20px;
+            width: 100%;
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+
+        /* Avatar Panel */
+        .avatar-panel {
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            padding: 40px;
+            width: 450px;
+            flex-shrink: 0;
+            text-align: center;
+        }
+
+        /* Chat Panel */
+        .chat-panel {
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            padding: 30px;
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            max-height: 90vh;
+        }
+
+        .header {
+            margin-bottom: 20px;
+        }
+
+        h1 {
+            color: #333;
+            font-size: 24px;
+            margin-bottom: 10px;
+        }
+
+        .subtitle {
+            color: #666;
+            font-size: 14px;
+        }
+
+        /* Beautiful Female Avatar */
+        .avatar-container {
+            position: relative;
+            width: 250px;
+            height: 250px;
+            margin: 30px auto;
+        }
+
+        .avatar {
+            width: 250px;
+            height: 250px;
+            border-radius: 50%;
+            overflow: hidden;
+            position: relative;
+            box-shadow: 0 15px 40px rgba(0, 0, 0, 0.3);
+            border: 5px solid #fff;
+        }
+
+        .avatar img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        /* Fallback avatar when no image */
+        .avatar-fallback {
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            color: white;
+        }
+
+        .avatar-fallback .icon {
+            font-size: 100px;
+            margin-bottom: 10px;
+        }
+
+        .avatar-fallback .name {
+            font-size: 24px;
+            font-weight: 600;
+        }
+
+        .pulse-ring {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 250px;
+            height: 250px;
+            border-radius: 50%;
+            border: 4px solid #667eea;
+            opacity: 0;
+        }
+
+        .pulse-ring.active {
+            animation: pulse 2s ease-out infinite;
+        }
+
+        @keyframes pulse {
+            0% {
+                transform: translate(-50%, -50%) scale(1);
+                opacity: 0.8;
+            }
+            100% {
+                transform: translate(-50%, -50%) scale(1.4);
+                opacity: 0;
+            }
+        }
+
+        .status {
+            margin: 20px 0;
+            padding: 15px;
+            border-radius: 10px;
+            font-size: 14px;
+            font-weight: 500;
+        }
+
+        .status.idle {
+            background: #e3f2fd;
+            color: #1976d2;
+        }
+
+        .status.listening {
+            background: #fff3e0;
+            color: #f57c00;
+            animation: blink 1s infinite;
+        }
+
+        .status.processing {
+            background: #f3e5f5;
+            color: #7b1fa2;
+        }
+
+        .status.speaking {
+            background: #e8f5e9;
+            color: #388e3c;
+            animation: blink 0.8s infinite;
+        }
+
+        @keyframes blink {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+
+        .controls {
+            margin-top: 20px;
+        }
+
+        .btn {
+            padding: 15px 30px;
+            border: none;
+            border-radius: 10px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+            margin: 5px;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 20px rgba(102, 126, 234, 0.3);
+        }
+
+        .btn-danger {
+            background: #f44336;
+            color: white;
+        }
+
+        .btn-danger:hover {
+            background: #d32f2f;
+            transform: translateY(-2px);
+        }
+
+        .btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            transform: none !important;
+        }
+
+        /* Chat Styles */
+        .chat-header {
+            border-bottom: 2px solid #eee;
+            padding-bottom: 15px;
+            margin-bottom: 20px;
+        }
+
+        .chat-messages {
+            flex: 1;
+            overflow-y: auto;
+            padding: 20px;
+            background: #f8f9fa;
+            border-radius: 10px;
+            margin-bottom: 20px;
+        }
+
+        .message {
+            margin-bottom: 15px;
+            padding: 12px 18px;
+            border-radius: 18px;
+            max-width: 80%;
+            word-wrap: break-word;
+            animation: fadeIn 0.3s;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .message.user {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            margin-left: auto;
+            text-align: right;
+        }
+
+        .message.assistant {
+            background: white;
+            color: #333;
+            border: 1px solid #ddd;
+            margin-right: auto;
+        }
+
+        .message.system {
+            background: #fff3cd;
+            color: #856404;
+            margin: 10px auto;
+            text-align: center;
+            font-size: 13px;
+        }
+
+        .message-time {
+            font-size: 11px;
+            opacity: 0.7;
+            margin-top: 5px;
+        }
+
+        .chat-input-container {
+            display: flex;
+            gap: 10px;
+        }
+
+        .chat-input {
+            flex: 1;
+            padding: 12px 18px;
+            border: 2px solid #ddd;
+            border-radius: 25px;
+            font-size: 14px;
+            font-family: inherit;
+            outline: none;
+            transition: border-color 0.3s;
+        }
+
+        .chat-input:focus {
+            border-color: #667eea;
+        }
+
+        .send-btn {
+            padding: 12px 24px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 25px;
+            cursor: pointer;
+            font-weight: 600;
+            transition: all 0.3s;
+        }
+
+        .send-btn:hover:not(:disabled) {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.3);
+        }
+
+        .send-btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .voice-indicator {
+            position: absolute;
+            bottom: 10px;
+            right: 10px;
+            width: 40px;
+            height: 40px;
+            background: #667eea;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-size: 20px;
+            opacity: 0;
+            transition: opacity 0.3s;
+        }
+
+        .voice-indicator.active {
+            opacity: 1;
+            animation: voicePulse 1s infinite;
+        }
+
+        @keyframes voicePulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.2); }
+        }
+
+        @media (max-width: 1024px) {
+            .main-container {
+                flex-direction: column;
+            }
+            .avatar-panel {
+                width: 100%;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="main-container">
+        <!-- Avatar Panel -->
+        <div class="avatar-panel">
+            <div class="header">
+                <h1>🎤 Asystent Głosowy</h1>
+                <p class="subtitle">Ava - Twój asystent Tauron</p>
+            </div>
+
+            <div class="avatar-container">
+                <div class="pulse-ring" id="pulseRing"></div>
+                <div class="avatar" id="avatar">
+                    <!-- Beautiful female avatar - using an AI-generated avatar URL -->
+                    <img src="https://api.dicebear.com/7.x/avataaars/svg?seed=Ava&backgroundColor=b6e3f4&hair=long01,long02&hairColor=4a312c&top=longHair&accessoriesChance=20&facialHairChance=0" 
+                         alt="Ava Avatar" 
+                         onerror="this.parentElement.innerHTML='<div class=\'avatar-fallback\'><div class=\'icon\'>👩‍💼</div><div class=\'name\'>Ava</div></div>'">
+                </div>
+            </div>
+
+            <div class="status idle" id="status">
+                Gotowa do rozmowy
+            </div>
+
+            <div class="controls">
+                <button class="btn btn-primary" id="startBtn" onclick="startVoiceAssistant()">
+                    🎙️ Rozpocznij rozmowę
+                </button>
+                <button class="btn btn-danger" id="stopBtn" onclick="stopVoiceAssistant()" disabled>
+                    ⏹️ Zakończ rozmowę
+                </button>
+            </div>
+
+            <div style="margin-top: 20px; font-size: 12px; color: #999;">
+                <p>💡 Mów naturalnie, Ava Cię wysłucha</p>
+                <p>🔊 Upewnij się, że mikrofon jest włączony</p>
+            </div>
+        </div>
+
+        <!-- Chat Panel -->
+        <div class="chat-panel">
+            <div class="chat-header">
+                <h1>💬 Historia rozmowy</h1>
+                <p class="subtitle">Transkrypcja i odpowiedzi asystenta</p>
+            </div>
+
+            <div class="chat-messages" id="chatMessages">
+                <div class="message system">
+                    Witaj! Jestem Ava, Twój asystent głosowy Tauron. Kliknij "Rozpocznij rozmowę" i zacznij mówić.
+                </div>
+            </div>
+
+            <div class="chat-input-container">
+                <input 
+                    type="text" 
+                    class="chat-input" 
+                    id="textInput" 
+                    placeholder="Możesz też pisać wiadomości tutaj..."
+                    onkeypress="handleKeyPress(event)"
+                >
+                <button class="send-btn" id="sendBtn" onclick="sendTextMessage()">
+                    Wyślij
+                </button>
+            </div>
+
+            <div class="voice-indicator" id="voiceIndicator">🎤</div>
+        </div>
+    </div>
+
+    <script>
+        let ws = null;
+        let audioContext = null;
+        let mediaStream = null;
+        let audioProcessor = null;
+        let isRecording = false;
+        let currentTranscript = '';
+
+        // Chat session ID
+        const sessionId = 'voice_session_' + Date.now();
+
+        function addMessage(text, type = 'assistant') {
+            const messagesDiv = document.getElementById('chatMessages');
+            const messageDiv = document.createElement('div');
+            messageDiv.className = `message ${type}`;
+            
+            const time = new Date().toLocaleTimeString('pl-PL', { 
+                hour: '2-digit', 
+                minute: '2-digit' 
+            });
+            
+            messageDiv.innerHTML = `
+                ${text}
+                <div class="message-time">${time}</div>
+            `;
+            
+            messagesDiv.appendChild(messageDiv);
+            messagesDiv.scrollTop = messagesDiv.scrollHeight;
+        }
+
+        function updateStatus(status, text) {
+            const statusDiv = document.getElementById('status');
+            statusDiv.className = `status ${status}`;
+            statusDiv.textContent = text;
+
+            const pulseRing = document.getElementById('pulseRing');
+            const voiceIndicator = document.getElementById('voiceIndicator');
+            
+            if (status === 'listening' || status === 'speaking') {
+                pulseRing.classList.add('active');
+                if (status === 'listening') {
+                    voiceIndicator.classList.add('active');
+                }
+            } else {
+                pulseRing.classList.remove('active');
+                voiceIndicator.classList.remove('active');
+            }
+        }
+
+        async function startVoiceAssistant() {
+            try {
+                updateStatus('processing', '🔄 Łączenie...');
+                document.getElementById('startBtn').disabled = true;
+
+                // Request microphone access
+                mediaStream = await navigator.mediaDevices.getUserMedia({ 
+                    audio: {
+                        sampleRate: 24000,
+                        channelCount: 1,
+                        echoCancellation: true,
+                        noiseSuppression: true,
+                    } 
+                });
+
+                // Create WebSocket connection
+                const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+                const wsUrl = `${protocol}//${window.location.host}/ws/voice`;
+                
+                ws = new WebSocket(wsUrl);
+
+                ws.onopen = async () => {
+                    console.log('WebSocket connected');
+                    addMessage('Połączono z asystentem głosowym', 'system');
+                    
+                    // Setup audio processing
+                    audioContext = new (window.AudioContext || window.webkitAudioContext)({ 
+                        sampleRate: 24000 
+                    });
+                    const source = audioContext.createMediaStreamSource(mediaStream);
+                    
+                    await audioContext.audioWorklet.addModule('/static/audio-processor.js');
+                    audioProcessor = new AudioWorkletNode(audioContext, 'audio-processor');
+
+                    audioProcessor.port.onmessage = (event) => {
+                        if (ws && ws.readyState === WebSocket.OPEN) {
+                            ws.send(event.data);
+                        }
+                    };
+
+                    source.connect(audioProcessor);
+                    audioProcessor.connect(audioContext.destination);
+                    
+                    isRecording = true;
+                    updateStatus('listening', '🎤 Słucham...');
+                    document.getElementById('stopBtn').disabled = false;
+                };
+
+                ws.onmessage = async (event) => {
+                    const data = JSON.parse(event.data);
+                    console.log('Received:', data);
+
+                    switch (data.type) {
+                        case 'ready':
+                            updateStatus('listening', '🎤 Słucham...');
+                            break;
+
+                        case 'response.audio.delta':
+                        case 'audio':
+                            if (data.audio) {
+                                await playAudio(data.audio);
+                            }
+                            break;
+
+                        case 'input_audio_buffer.speech_started':
+                            updateStatus('listening', '🎤 Mówisz...');
+                            currentTranscript = '';
+                            break;
+
+                        case 'input_audio_buffer.speech_stopped':
+                            updateStatus('processing', '⚙️ Przetwarzam...');
+                            break;
+
+                        case 'response.created':
+                            updateStatus('speaking', '🗣️ Odpowiadam...');
+                            break;
+
+                        case 'response.done':
+                            updateStatus('listening', '🎤 Słucham...');
+                            if (data.transcript) {
+                                addMessage(data.transcript, 'assistant');
+                            }
+                            break;
+
+                        case 'transcript':
+                            // User's speech transcription
+                            if (data.text && data.text !== currentTranscript) {
+                                currentTranscript = data.text;
+                                addMessage(data.text, 'user');
+                            }
+                            break;
+
+                        case 'error':
+                            console.error('Error:', data.message);
+                            addMessage('❌ Błąd: ' + data.message, 'system');
+                            updateStatus('idle', '⚠️ Błąd - spróbuj ponownie');
+                            break;
+                    }
+                };
+
+                ws.onerror = (error) => {
+                    console.error('WebSocket error:', error);
+                    addMessage('❌ Błąd połączenia WebSocket', 'system');
+                    stopVoiceAssistant();
+                };
+
+                ws.onclose = () => {
+                    console.log('WebSocket closed');
+                    addMessage('Rozłączono od asystenta głosowego', 'system');
+                    stopVoiceAssistant();
+                };
+
+            } catch (error) {
+                console.error('Failed to start:', error);
+                addMessage('❌ Nie udało się uruchomić: ' + error.message, 'system');
+                updateStatus('idle', '⚠️ Błąd dostępu do mikrofonu');
+                document.getElementById('startBtn').disabled = false;
+            }
+        }
+
+        function stopVoiceAssistant() {
+            isRecording = false;
+
+            if (audioProcessor) {
+                audioProcessor.disconnect();
+                audioProcessor = null;
+            }
+
+            if (audioContext) {
+                audioContext.close();
+                audioContext = null;
+            }
+
+            if (mediaStream) {
+                mediaStream.getTracks().forEach(track => track.stop());
+                mediaStream = null;
+            }
+
+            if (ws) {
+                ws.close();
+                ws = null;
+            }
+
+            updateStatus('idle', 'Rozłączono');
+            document.getElementById('startBtn').disabled = false;
+            document.getElementById('stopBtn').disabled = true;
+        }
+
+        async function playAudio(base64Audio) {
+            try {
+                if (!audioContext) {
+                    audioContext = new (window.AudioContext || window.webkitAudioContext)({ 
+                        sampleRate: 24000 
+                    });
+                }
+
+                const audioData = Uint8Array.from(atob(base64Audio), c => c.charCodeAt(0));
+                const audioBuffer = await audioContext.decodeAudioData(
+                    await convertPCM16ToWav(audioData.buffer)
+                );
+
+                const source = audioContext.createBufferSource();
+                source.buffer = audioBuffer;
+                source.connect(audioContext.destination);
+                source.start();
+
+            } catch (error) {
+                console.error('Error playing audio:', error);
+            }
+        }
+
+        async function convertPCM16ToWav(pcmData) {
+            const sampleRate = 24000;
+            const numChannels = 1;
+            const bitsPerSample = 16;
+            
+            const wavHeader = new ArrayBuffer(44);
+            const view = new DataView(wavHeader);
+            
+            const writeString = (offset, string) => {
+                for (let i = 0; i < string.length; i++) {
+                    view.setUint8(offset + i, string.charCodeAt(i));
+                }
+            };
+            
+            writeString(0, 'RIFF');
+            view.setUint32(4, 36 + pcmData.byteLength, true);
+            writeString(8, 'WAVE');
+            writeString(12, 'fmt ');
+            view.setUint32(16, 16, true);
+            view.setUint16(20, 1, true);
+            view.setUint16(22, numChannels, true);
+            view.setUint32(24, sampleRate, true);
+            view.setUint32(28, sampleRate * numChannels * bitsPerSample / 8, true);
+            view.setUint16(32, numChannels * bitsPerSample / 8, true);
+            view.setUint16(34, bitsPerSample, true);
+            writeString(36, 'data');
+            view.setUint32(40, pcmData.byteLength, true);
+            
+            return new Blob([wavHeader, pcmData], { type: 'audio/wav' }).arrayBuffer();
+        }
+
+        // Text chat functionality
+        async function sendTextMessage() {
+            const input = document.getElementById('textInput');
+            const message = input.value.trim();
+            
+            if (!message) return;
+
+            addMessage(message, 'user');
+            input.value = '';
+            document.getElementById('sendBtn').disabled = true;
+
+            try {
+                const response = await fetch('/chat', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({
+                        message: message,
+                        session_id: sessionId
+                    })
+                });
+
+                const data = await response.json();
+                
+                if (data.response) {
+                    addMessage(data.response, 'assistant');
+                } else if (data.error) {
+                    addMessage('❌ Błąd: ' + data.error, 'system');
+                }
+
+            } catch (error) {
+                console.error('Error sending message:', error);
+                addMessage('❌ Błąd wysyłania wiadomości', 'system');
+            } finally {
+                document.getElementById('sendBtn').disabled = false;
+            }
+        }
+
+        function handleKeyPress(event) {
+            if (event.key === 'Enter') {
+                sendTextMessage();
+            }
+        }
+
+        // Cleanup on page unload
+        window.addEventListener('beforeunload', () => {
+            stopVoiceAssistant();
+        });
+    </script>
+</body>
+</html>

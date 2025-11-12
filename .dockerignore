@@ -1,7 +1,69 @@
+# Git
 .git
-.venv
-.files
+.gitignore
+.gitattributes
+
+# Python
+__pycache__
+*.py[cod]
+*$py.class
+.pytest_cache
+.coverage
+htmlcov
 .ruff_cache
+
+# Virtual environments
+.venv
+venv
+env
+ENV
+
+# IDEs
 .vscode
+.idea
+*.swp
+*.swo
+.devcontainer
+
+# OS
+.DS_Store
+Thumbs.db
+.files
+
+# Environment files
 .env
-__pycache__`
+.env.local
+**/.env
+
+# Logs
+*.log
+logs
+
+# Temporary files
+*.tmp
+*.temp
+tmp
+temp
+
+# Development files
+docker-compose.yml
+
+# Infra and deployment (not needed in container)
+infra
+docs
+media
+img
+session-delivery-resources
+
+# Data files
+data/database/*.json
+*.backup
+
+# C# projects (not needed for Python app)
+src/csharp
+
+# Deployment scripts
+**/deploy_to_azure.sh
+**/quick_deploy.sh
+**/find_postgres.sh
+**/configure_database.sh

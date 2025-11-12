@@ -20,7 +20,7 @@ body {
 }
 
 .header {
-    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    background: linear-gradient(135deg, #F8017B 0%, #C8015F 100%);
     color: white;
     padding: 6px;
     text-align: center;
@@ -49,6 +49,198 @@ body {
 .settings-btn:hover {
     background: rgba(255, 255, 255, 0.3);
     transform: translateY(-50%) rotate(90deg);
+}
+
+.voice-btn {
+    position: absolute;
+    right: 60px;
+    top: 50%;
+    transform: translateY(-50%);
+    background: rgba(255, 255, 255, 0.2);
+    color: white;
+    border: none;
+    border-radius: 50%;
+    width: 35px;
+    height: 35px;
+    cursor: pointer;
+    font-size: 18px;
+    transition: all 0.3s ease;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.voice-btn:hover {
+    background: rgba(255, 255, 255, 0.3);
+    transform: translateY(-50%) scale(1.1);
+}
+
+.avatar-btn {
+    position: absolute;
+    right: 105px;
+    top: 50%;
+    transform: translateY(-50%);
+    background: rgba(255, 255, 255, 0.2);
+    color: white;
+    border: none;
+    border-radius: 50%;
+    width: 35px;
+    height: 35px;
+    cursor: pointer;
+    font-size: 18px;
+    transition: all 0.3s ease;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.avatar-btn:hover {
+    background: rgba(255, 255, 255, 0.3);
+    transform: translateY(-50%) scale(1.1);
+}
+
+.avatar-container {
+    position: fixed;
+    bottom: 20px;
+    right: 20px;
+    width: 400px;
+    height: 300px;
+    background: #000;
+    border-radius: 12px;
+    overflow: hidden;
+    box-shadow: 0 8px 32px rgba(0,0,0,0.3);
+    z-index: 1000;
+}
+
+.avatar-video {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.close-avatar-btn {
+    position: absolute;
+    top: 10px;
+    right: 10px;
+    background: rgba(248, 1, 123, 0.9);
+    color: white;
+    border: none;
+    border-radius: 50%;
+    width: 30px;
+    height: 30px;
+    cursor: pointer;
+    font-size: 14px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.3s ease;
+}
+
+.close-avatar-btn:hover {
+    background: rgba(200, 1, 95, 1);
+    transform: scale(1.1);
+}
+
+.voice-modal {
+    display: none;
+    position: fixed;
+    z-index: 1000;
+    left: 0;
+    top: 0;
+    width: 100%;
+    height: 100%;
+    background-color: rgba(0,0,0,0.5);
+}
+
+.voice-modal-content {
+    background-color: white;
+    margin: 10% auto;
+    padding: 30px;
+    border-radius: 12px;
+    width: 80%;
+    max-width: 500px;
+    box-shadow: 0 4px 20px rgba(0,0,0,0.3);
+}
+
+.voice-modal-content h2 {
+    color: #F8017B;
+    margin-top: 0;
+    text-align: center;
+}
+
+.voice-status {
+    text-align: center;
+    margin: 20px 0;
+    font-size: 14px;
+    color: #666;
+    min-height: 20px;
+}
+
+#audioVisualizer {
+    width: 100%;
+    height: 100px;
+    border: 2px solid #F8017B;
+    border-radius: 8px;
+    margin: 20px 0;
+    background: #f9f9f9;
+}
+
+.voice-controls {
+    display: flex;
+    justify-content: center;
+    gap: 15px;
+    margin: 20px 0;
+}
+
+.voice-controls button {
+    padding: 12px 30px;
+    border: none;
+    border-radius: 8px;
+    cursor: pointer;
+    font-size: 16px;
+    transition: all 0.3s ease;
+}
+
+#startVoiceBtn {
+    background: #F8017B;
+    color: white;
+}
+
+#startVoiceBtn:hover {
+    background: #C8015F;
+}
+
+#stopVoiceBtn {
+    background: #666;
+    color: white;
+}
+
+#stopVoiceBtn:hover {
+    background: #444;
+}
+
+#closeVoiceBtn {
+    background: #e0e0e0;
+    color: #333;
+}
+
+#closeVoiceBtn:hover {
+    background: #d0d0d0;
+}
+
+.voice-transcript {
+    margin-top: 20px;
+    padding: 15px;
+    background: #f5f5f5;
+    border-radius: 8px;
+    max-height: 200px;
+    overflow-y: auto;
+    font-size: 14px;
+    line-height: 1.6;
+}
+
+.voice-transcript:empty {
+    display: none;
 }
 
 .current-user {
@@ -80,7 +272,7 @@ body {
 }
 
 .user {
-    background: #007bff;
+    background: #F8017B;
     color: white;
     align-self: flex-end;
     border-bottom-right-radius: 4px;
@@ -156,7 +348,7 @@ body {
 }
 
 #fileBtn {
-    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    background: linear-gradient(135deg, #F8017B 0%, #C8015F 100%);
     color: white;
     border: none;
     padding: 12px 16px;
@@ -174,13 +366,13 @@ body {
 }
 
 #fileBtn:hover {
-    background: linear-gradient(135deg, #5a6fd8 0%, #6a4190 100%);
+    background: linear-gradient(135deg, #F8017B 0%, #C8015F 100%);
     transform: translateY(-1px);
-    box-shadow: 0 4px 8px rgba(102, 126, 234, 0.3);
+    box-shadow: 0 4px 8px rgba(211, 47, 47, 0.3);
 }
 
 .clear-btn {
-    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    background: linear-gradient(135deg, #F8017B 0%, #C8015F 100%);
     color: white;
     border: none;
     padding: 12px 16px;
@@ -198,9 +390,9 @@ body {
 }
 
 .clear-btn:hover {
-    background: linear-gradient(135deg, #5a6fd8 0%, #6a4190 100%);
+    background: linear-gradient(135deg, #F8017B 0%, #C8015F 100%);
     transform: translateY(-1px);
-    box-shadow: 0 4px 8px rgba(102, 126, 234, 0.3);
+    box-shadow: 0 4px 8px rgba(211, 47, 47, 0.3);
 }
 
 #messageInput {
@@ -213,26 +405,26 @@ body {
 }
 
 #messageInput:focus {
-    border-color: #667eea;
-    box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+    border-color: #F8017B;
+    box-shadow: 0 0 0 3px rgba(211, 47, 47, 0.1);
 }
 
 #sendBtn {
     padding: 12px 24px;
-    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    background: linear-gradient(135deg, #F8017B 0%, #C8015F 100%);
     color: white;
     border: none;
     border-radius: 25px;
     cursor: pointer;
     font-weight: 500;
     transition: all 0.3s ease;
-    box-shadow: 0 2px 8px rgba(102, 126, 234, 0.3);
+    box-shadow: 0 2px 8px rgba(211, 47, 47, 0.3);
 }
 
 #sendBtn:hover {
-    background: linear-gradient(135deg, #7c92f0 0%, #8a5bb8 100%);
+    background: linear-gradient(135deg, #F8017B 0%, #C8015F 100%);
     transform: translateY(-1px);
-    box-shadow: 0 4px 12px rgba(102, 126, 234, 0.4);
+    box-shadow: 0 4px 12px rgba(211, 47, 47, 0.4);
 }
 
 #sendBtn:disabled {
@@ -496,8 +688,8 @@ body {
 }
 
 .rls-select:focus {
-    border-color: #667eea;
-    box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+    border-color: #F8017B;
+    box-shadow: 0 0 0 3px rgba(211, 47, 47, 0.1);
 }
 
 .save-btn {

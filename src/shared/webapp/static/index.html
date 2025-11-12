@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Zava DIY Sales Agent</title>
+    <title>Tauron Asystent Energetyczny</title>
     <link rel="icon" type="image/x-icon" href="/favicon.ico">
     <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
     <link rel="stylesheet" href="/static/styles.css">
@@ -11,20 +11,31 @@
 <body>
     <div class="chat-container">
         <div class="header">
-            <h1>Zava DIY Sales Agent</h1>
+            <div style="display: flex; align-items: center; justify-content: center; gap: 15px;">
+                <img src="https://www.tauron.pl/-/media/layout/logo_tlo.ashx" alt="Tauron Logo" style="height: 50px;">
+                <h1 style="margin: 0;">Tauron Asystent Energetyczny</h1>
+            </div>
             <p>Powered by Azure AI Foundry Agent Service</p>
-            <div id="currentUser" class="current-user">Loading user...</div>
-            <button id="settingsBtn" class="settings-btn" title="Settings (Ctrl+,)">⚙️</button>
+            <div id="currentUser" class="current-user">Ładowanie użytkownika...</div>
+            <button id="avatarBtn" class="avatar-btn" title="Avatar głosowy">👤</button>
+            <button id="voiceBtn" class="voice-btn" title="Rozmowa głosowa">🎤</button>
+            <button id="settingsBtn" class="settings-btn" title="Ustawienia (Ctrl+,)">⚙️</button>
+        </div>
+        
+        <!-- Avatar Video Container -->
+        <div id="avatarContainer" class="avatar-container" style="display: none;">
+            <video id="avatarVideo" class="avatar-video" autoplay></video>
+            <button id="closeAvatarBtn" class="close-avatar-btn">✖️</button>
         </div>
         
         <div class="messages" id="messages"></div>
         
         <div class="input-container">
             <input type="file" id="fileInput" accept=".txt,.pdf,.doc,.docx,.md" style="display: none;" />
-            <button id="fileBtn" title="Upload file" style="display: none;">Upload</button>
-            <button id="clearBtn" class="clear-btn" title="Clear chat history">Clear</button>
-            <input type="text" id="messageInput" placeholder="Type your message..." />
-            <button id="sendBtn">Send</button>
+            <button id="fileBtn" title="Prześlij plik" style="display: none;">Prześlij</button>
+            <button id="clearBtn" class="clear-btn" title="Wyczyść historię czatu">Wyczyść</button>
+            <input type="text" id="messageInput" placeholder="Wpisz swoją wiadomość..." />
+            <button id="sendBtn">Wyślij</button>
         </div>
     </div>
 
@@ -32,19 +43,21 @@
     <div id="settingsModal" class="modal">
         <div class="modal-content">
             <span class="close">&times;</span>
-            <h2>Settings</h2>
+            <h2>Ustawienia</h2>
             <div class="setting-section">
-                <h3>RLS User Selection</h3>
-                <p>Choose which user context to use for the agent:</p>
+                <h3>Wybór Użytkownika RLS</h3>
+                <p>Wybierz kontekst użytkownika dla agenta:</p>
                 <select id="rlsUserSelect" class="rls-select">
-                    <option value="">Loading users...</option>
+                    <option value="">Ładowanie użytkowników...</option>
                 </select>
-                <button id="saveRlsUser" class="save-btn">Save Changes</button>
+                <button id="saveRlsUser" class="save-btn">Zapisz Zmiany</button>
                 <div id="rlsUserStatus" class="status-message"></div>
             </div>
         </div>
     </div>
 
     <script src="/static/chat.js"></script>
+    <script src="/static/voice.js"></script>
+    <script src="/static/avatar.js"></script>
 </body>
 </html>

@@ -16,7 +16,15 @@ class Utilities:
     @property
     def shared_files_path(self) -> Path:
         """Get the path to the shared files directory."""
-        return Path(__file__).parent.parent.parent.resolve() / "shared"
+        # In container: /app/shared/
+        # In development: /workspace/src/shared/ (3 levels up from workshop)
+        shared_path = Path(__file__).parent.parent.parent.resolve() / "shared"
+
+        # If running in container (Azure App Service), use /app/shared
+        if not shared_path.exists():
+            shared_path = Path("/app/shared")
+
+        return shared_path
 
     @staticmethod
     def suppress_logs() -> None:
@@ -107,24 +115,33 @@ class Utilities:
         """Get the image files from the message and kickoff download. Returns list of file info."""
         downloaded_files = []
 
+        logger.info("📊 Checking message for files...")
+        logger.info("📊 image_contents count: %d", len(message.image_contents) if message.image_contents else 0)
+        logger.info("📊 attachments count: %d", len(message.attachments) if message.attachments else 0)
+
         if message.image_contents:
+            logger.info("📊 Processing %d image_contents", len(message.image_contents))
             for index, image in enumerate(message.image_contents, start=0):
                 attachment_name = (
                     "unknown"
                     if not message.file_path_annotations
                     else message.file_path_annotations[index].text + ".png"
                 )
+                logger.info("📊 Downloading image: %s", attachment_name)
                 file_info = await self.get_file(agents_client, image.image_file.file_id, attachment_name)
                 downloaded_files.append(file_info)
         elif message.attachments:
+            logger.info("📊 Processing %d attachments", len(message.attachments))
             for index, attachment in enumerate(message.attachments, start=0):
                 attachment_name = (
                     "unknown" if not message.file_path_annotations else message.file_path_annotations[index].text
                 )
                 if attachment.file_id:
+                    logger.info("📊 Downloading attachment: %s", attachment_name)
                     file_info = await self.get_file(agents_client, attachment.file_id, attachment_name)
                     downloaded_files.append(file_info)
 
+        logger.info("📊 Total files downloaded: %d", len(downloaded_files))
         return downloaded_files
 
     async def upload_file(self, agents_client: AgentsClient, file_path: Path, purpose: str = "assistants") -> FileInfo:

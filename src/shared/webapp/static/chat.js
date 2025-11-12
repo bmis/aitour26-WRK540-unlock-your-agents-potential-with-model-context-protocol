@@ -53,7 +53,7 @@ async function checkServiceStatus() {
       clearBtn.disabled = false;
       messageInput.disabled = false;
       messageInput.placeholder =
-        "Type your message or type help for some suggestions....";
+        "Wpisz swoją wiadomość lub wpisz pomoc, aby uzyskać sugestie...";
       // Update current user display
       await updateCurrentUserDisplay();
     } else {
@@ -107,16 +107,16 @@ function showServiceStatusMessage(message, type) {
 // Show service ready message
 function showServiceReadyMessage() {
   showServiceStatusMessage(
-    "✅ <strong>Agent service is ready!</strong> You can now start chatting.",
-    "ready"
+    "✅ <strong>Agent service jest gotowy!</strong> Możesz rozmawiać.",
+    "gotowy"
   );
 }
 
 // Show service not ready message
 function showServiceNotReadyMessage() {
   showServiceStatusMessage(
-    "⏳ <strong>Agent service is starting up...</strong> Please wait while the AI agent initializes.",
-    "not-ready"
+    "⏳ <strong>Agent service startuje...</strong> Proszę czekać, aż agent AI się zainicjalizuje.",
+    "brak gotowości"
   );
 
   // Disable UI controls while not ready
@@ -124,7 +124,7 @@ function showServiceNotReadyMessage() {
   fileBtn.disabled = true;
   clearBtn.disabled = true;
   messageInput.disabled = true;
-  messageInput.placeholder = "Please wait - agent service is starting up...";
+  messageInput.placeholder = "Proszę czekać - agent service startuje...";
 }
 async function getCurrentRlsUserId() {
   // Check if we have it cached first
@@ -622,27 +622,33 @@ function handleStreamingResponse(
           scheduleRender();
         }
 
-        // File handling
-        const fileInfo =
-          parsed.file || (parsed.type === "file" && parsed.file_info);
+        // File handling - check for file_info in the response
+        const fileInfo = parsed.file_info || parsed.file;
         if (fileInfo) {
-          if (fileInfo.is_image) {
+          console.log("📊 Received file info:", fileInfo);
+          
+          // Determine the image source - support both local paths and external URLs
+          const imageSrc = fileInfo.relative_path || fileInfo.file_path || fileInfo.url;
+          console.log("📊 Image source:", imageSrc);
+          
+          if (fileInfo.is_image || imageSrc) {
+            console.log("📊 Creating image element for:", imageSrc);
             const imageDiv = document.createElement("div");
             imageDiv.className = "image-container";
             imageDiv.innerHTML = `
-                            <img src="${fileInfo.relative_path}" 
-                                 alt="${fileInfo.attachment_name}" 
+                            <img src="${imageSrc}" 
+                                 alt="${fileInfo.attachment_name || fileInfo.file_name || 'Generated image'}" 
                                  class="generated-image"
                                  loading="lazy" 
-                                 onerror="console.error('Image failed to load:', '${fileInfo.relative_path}')" />
-                            <p class="image-caption">${fileInfo.attachment_name}</p>
+                                 onerror="console.error('Image failed to load:', '${imageSrc}')" />
+                            <p class="image-caption">${fileInfo.attachment_name || fileInfo.file_name || 'Generated image'}</p>
                         `;
             // Insert image right above the assistant message div if it exists
             messagesDiv.appendChild(imageDiv);
             messagesDiv.scrollTop = messagesDiv.scrollHeight;
           } else {
             createAssistantDiv();
-            assistantMessage += `\n\n📎 Generated file: [${fileInfo.file_name}](${fileInfo.relative_path})\n`;
+            assistantMessage += `\n\n📎 Generated file: [${fileInfo.file_name}](${imageSrc})\n`;
             scheduleRender();
           }
         }

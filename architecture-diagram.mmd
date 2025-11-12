@@ -1,0 +1,127 @@
+graph TB
+    subgraph "Warstwa Klienta"
+        A[Web Browser]
+        A1[Chat Interface]
+        A2[Voice Assistant<br/>Avatar WebRTC]
+    end
+
+    subgraph "Warstwa Aplikacji - FastAPI"
+        B[app.py<br/>FastAPI Server]
+        B1[REST API Endpoints]
+        B2[WebSocket /ws/voice]
+        B3[AgentManager]
+        B4[ChatManager]
+        B5[VoiceAssistant]
+    end
+
+    subgraph "Azure AI Services"
+        C[Azure AI Foundry<br/>Agent Service]
+        C1[GPT-4o-mini Model]
+        C2[text-embedding-3-small]
+        D[Azure OpenAI<br/>Realtime API<br/>Voice/Avatar]
+        E[Application Insights<br/>Monitoring & Tracing]
+    end
+
+    subgraph "Model Context Protocol"
+        F[MCP Server<br/>mcp_server_sales_analysis.py]
+        F1[get_multiple_table_schemas]
+        F2[execute_sales_query]
+        F3[get_current_utc_date]
+        F4[semantic_search_products]
+    end
+
+    subgraph "Warstwa Danych"
+        G[(PostgreSQL 17<br/>pgvector)]
+        G1[Row Level Security<br/>RLS]
+        G2[Semantic Search<br/>pgvector extension]
+        G3[Product Data]
+        G4[Sales Data]
+        G5[Store Locations]
+    end
+
+    subgraph "Infrastructure as Code"
+        H[Azure Bicep Templates]
+        H1[main.bicep]
+        H2[foundry.bicep]
+        H3[foundry-project.bicep]
+        H4[foundry-model-deployment.bicep]
+        H5[application-insights.bicep]
+    end
+
+    subgraph "Data Generation"
+        I[Data Pipeline]
+        I1[generate_zava_postgres.py]
+        I2[add_embeddings.py]
+        I3[RAFT Generator<br/>Knowledge Base]
+    end
+
+    %% Połączenia - Warstwa Klienta
+    A --> A1
+    A --> A2
+    A1 --> B1
+    A2 --> B2
+
+    %% Połączenia - FastAPI
+    B --> B1
+    B --> B2
+    B --> B3
+    B --> B4
+    B --> B5
+    B3 --> C
+    B4 --> C
+    B5 --> D
+
+    %% Połączenia - Azure AI
+    C --> C1
+    C --> C2
+    C --> F
+    B --> E
+    C --> E
+
+    %% Połączenia - MCP
+    F --> F1
+    F --> F2
+    F --> F3
+    F --> F4
+    F1 --> G
+    F2 --> G
+    F4 --> G2
+
+    %% Połączenia - Database
+    G --> G1
+    G --> G2
+    G --> G3
+    G --> G4
+    G --> G5
+
+    %% Połączenia - IaC
+    H --> H1
+    H --> H2
+    H --> H3
+    H --> H4
+    H --> H5
+    H1 -.deploy.-> C
+    H1 -.deploy.-> E
+
+    %% Połączenia - Data
+    I --> I1
+    I --> I2
+    I --> I3
+    I1 --> G
+    I2 --> G2
+    I3 --> G3
+
+    %% Style
+    classDef azure fill:#0078D4,stroke:#fff,stroke-width:2px,color:#fff
+    classDef database fill:#336791,stroke:#fff,stroke-width:2px,color:#fff
+    classDef app fill:#68217A,stroke:#fff,stroke-width:2px,color:#fff
+    classDef mcp fill:#FF6B6B,stroke:#fff,stroke-width:2px,color:#fff
+    classDef infra fill:#107C10,stroke:#fff,stroke-width:2px,color:#fff
+    classDef client fill:#FFB900,stroke:#fff,stroke-width:2px,color:#000
+
+    class C,C1,C2,D,E azure
+    class G,G1,G2,G3,G4,G5 database
+    class B,B1,B2,B3,B4,B5 app
+    class F,F1,F2,F3,F4 mcp
+    class H,H1,H2,H3,H4,H5 infra
+    class A,A1,A2 client

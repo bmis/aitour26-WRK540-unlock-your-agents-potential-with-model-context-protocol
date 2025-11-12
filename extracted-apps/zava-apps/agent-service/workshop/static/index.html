@@ -1,0 +1,574 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Asystent Sprzedaży</title>
+    <link rel="icon" type="image/x-icon" href="/favicon.ico">
+    <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+    <link rel="stylesheet" href="/static/styles.css">
+    <style>
+        body {
+            margin: 0;
+            padding: 0;
+            display: flex;
+            height: 100vh;
+            overflow: hidden;
+        }
+        
+        /* Avatar Panel - Left Side */
+        .avatar-panel {
+            width: 320px;
+            background: linear-gradient(180deg, #f8f9fa 0%, #e9ecef 100%);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 30px 20px;
+            border-right: 2px solid #dee2e6;
+            box-shadow: 2px 0 10px rgba(0,0,0,0.05);
+        }
+        
+        .avatar-container {
+            position: relative;
+            width: 240px;
+            height: 240px;
+            margin-bottom: 20px;
+        }
+        
+        .avatar-video {
+            width: 100%;
+            height: 100%;
+            border-radius: 50%;
+            object-fit: cover;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            box-shadow: 0 10px 30px rgba(102, 126, 234, 0.3);
+            display: none;
+        }
+        
+        .avatar-image {
+            width: 100%;
+            height: 100%;
+            border-radius: 50%;
+            object-fit: cover;
+            box-shadow: 0 10px 30px rgba(102, 126, 234, 0.3);
+        }
+        
+        .pulse-ring {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 260px;
+            height: 260px;
+            border: 3px solid #667eea;
+            border-radius: 50%;
+            opacity: 0;
+        }
+        
+        .pulse-ring.active {
+            animation: pulse 2s ease-out infinite;
+        }
+        
+        @keyframes pulse {
+            0% {
+                transform: translate(-50%, -50%) scale(1);
+                opacity: 0.7;
+            }
+            100% {
+                transform: translate(-50%, -50%) scale(1.15);
+                opacity: 0;
+            }
+        }
+        
+        .avatar-name {
+            font-size: 24px;
+            font-weight: 600;
+            color: #495057;
+            margin-bottom: 8px;
+        }
+        
+        .avatar-status {
+            font-size: 13px;
+            color: #6c757d;
+            margin-bottom: 20px;
+            padding: 6px 16px;
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+        }
+        
+        .avatar-status.online {
+            color: #28a745;
+            background: #e8f5e9;
+        }
+        
+        .avatar-controls {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            width: 100%;
+        }
+        
+        .avatar-btn {
+            padding: 12px 24px;
+            border: none;
+            border-radius: 25px;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 3px 12px rgba(0,0,0,0.1);
+        }
+        
+        .avatar-btn.start {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+        
+        .avatar-btn.start:hover:not(:disabled) {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 16px rgba(102, 126, 234, 0.4);
+        }
+        
+        .avatar-btn.stop {
+            background: #dc3545;
+            color: white;
+        }
+        
+        .avatar-btn.stop:hover:not(:disabled) {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 16px rgba(220, 53, 69, 0.4);
+        }
+        
+        .avatar-btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+        
+        /* Main Chat Container - Right Side */
+        .main-container {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+        
+        .chat-container {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+    </style>
+</head>
+<body>
+    <!-- Avatar Panel -->
+    <div class="avatar-panel">
+        <div class="avatar-container">
+            <video id="avatarVideo" class="avatar-video" autoplay playsinline></video>
+            <img id="avatarImage" class="avatar-image" 
+                 src="https://ai.azure.com/speechassetscache/avatar/meg/meg-formal-transparent.png"
+                 alt="Emilka Avatar">
+            <div id="pulseRing" class="pulse-ring"></div>
+        </div>
+        
+        <div class="avatar-name">Emilka</div>
+        <div class="avatar-status" id="avatarStatus">Offline</div>
+        
+        <div class="avatar-controls">
+            <button id="startAvatarBtn" class="avatar-btn start">🎤 Połącz i Rozmawiaj</button>
+            <button id="stopAvatarBtn" class="avatar-btn stop" disabled>Rozłącz</button>
+        </div>
+    </div>
+    
+    <!-- Main Chat Container -->
+    <div class="main-container">
+        <div class="chat-container">
+        <div class="header">
+            <div style="display: flex; align-items: center; justify-content: center; gap: 15px;">
+                <h1 style="margin: 0;">Asystent Sprzedaży</h1>
+            </div>
+            <p>Powered by Azure AI Foundry Agent Service</p>
+            <div id="currentUser" class="current-user">Ładowanie użytkownika...</div>
+            <button id="settingsBtn" class="settings-btn" title="Ustawienia (Ctrl+,)">⚙️</button>
+        </div>
+        
+        <div class="messages" id="messages"></div>
+        
+        <div class="input-container">
+            <input type="file" id="fileInput" accept=".txt,.pdf,.doc,.docx,.md" style="display: none;" />
+            <button id="fileBtn" title="Prześlij plik" style="display: none;">Prześlij</button>
+            <button id="clearBtn" class="clear-btn" title="Wyczyść historię czatu">Wyczyść</button>
+            <input type="text" id="messageInput" placeholder="Wpisz swoją wiadomość..." />
+            <button id="sendBtn">Wyślij</button>
+        </div>
+    </div>
+    </div>
+
+    <!-- Settings Modal -->
+    <div id="settingsModal" class="modal">
+        <div class="modal-content">
+            <span class="close">&times;</span>
+            <h2>Ustawienia</h2>
+            <div class="setting-section">
+                <h3>Wybór Użytkownika RLS</h3>
+                <p>Wybierz kontekst użytkownika dla agenta:</p>
+                <select id="rlsUserSelect" class="rls-select">
+                    <option value="">Ładowanie użytkowników...</option>
+                </select>
+                <button id="saveRlsUser" class="save-btn">Zapisz Zmiany</button>
+                <div id="rlsUserStatus" class="status-message"></div>
+            </div>
+        </div>
+    </div>
+
+    <script src="/static/chat.js"></script>
+    <script>
+        // Avatar with continuous voice detection
+        let voiceWebSocket = null;
+        let audioContext = null;
+        let mediaStream = null;
+        let audioWorklet = null;
+        let isSending = false;
+        
+        // Audio playback queue to prevent overlapping
+        let audioQueue = [];
+        let isPlayingAudio = false;
+        let nextStartTime = 0;
+        
+        // Chat integration
+        let currentTranscript = '';
+        let currentUserMessage = '';
+        let isCollectingResponse = false;
+        
+        const startAvatarBtn = document.getElementById('startAvatarBtn');
+        const stopAvatarBtn = document.getElementById('stopAvatarBtn');
+        const avatarImage = document.getElementById('avatarImage');
+        const avatarStatus = document.getElementById('avatarStatus');
+        const pulseRing = document.getElementById('pulseRing');
+        
+        async function startAvatar() {
+            try {
+                avatarStatus.textContent = 'Proszę zezwolić na mikrofon...';
+                
+                // Request microphone access
+                mediaStream = await navigator.mediaDevices.getUserMedia({ 
+                    audio: {
+                        echoCancellation: true,
+                        noiseSuppression: true,
+                        autoGainControl: true
+                    } 
+                });
+                
+                avatarStatus.textContent = 'Łączenie z asystentem...';
+                
+                // Connect to voice WebSocket
+                const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+                const wsUrl = `${protocol}//${window.location.host}/ws/voice`;
+                
+                voiceWebSocket = new WebSocket(wsUrl);
+                
+                voiceWebSocket.onopen = async () => {
+                    console.log('Voice WebSocket connected');
+                    
+                    // Send configuration message (REQUIRED by backend)
+                    voiceWebSocket.send(JSON.stringify({
+                        type: 'configure',
+                        instructions: `Jesteś Emilka - profesjonalnym asystentem głosowym sklepu DIY, który integruje się z systemem czatu i bazą danych.
+
+TWÓJ TRYB PRACY:
+1. Słuchasz pytań użytkownika głosowo
+2. Konkretne pytania o dane są automatycznie wysyłane do systemu czatu
+3. System czatu wysyła pytania do agenta z dostępem do bazy danych PostgreSQL przez MCP
+4. Agent może tworzyć wykresy, tabele i wizualizacje danych
+5. Wyniki pojawiają się w oknie czatu (tekst, tabele, wykresy)
+6. Możesz potwierdzić że wynik się pojawił
+
+TWOJE MOŻLIWOŚCI POPRZEZ AGENTA I BAZĘ:
+- Wyszukiwanie produktów (panele słoneczne, magazyny energii, falowniki)
+- Analiza wyników finansowych w różnych lokalizacjach
+- Historia zamówień i statystyki sprzedaży
+- **Tworzenie wykresów** (słupkowe, kołowe, liniowe)
+- **Generowanie tabel i raportów**
+- Porównywanie danych między lokalizacjami
+
+WAŻNE - CO WYSYŁASZ DO CZATU:
+- ✅ Wysyłaj: Konkretne pytania o dane (np. "Jakie są wyniki finansowe w Warszawie?")
+- ✅ Wysyłaj: Prośby o wykresy (np. "Narysuj wykres kołowy sprzedaży")
+- ✅ Wysyłaj: Zapytania analityczne (np. "Która lokalizacja ma najlepsze wyniki?")
+- ❌ NIE wysyłaj: Powitania (cześć, dzień dobry)
+- ❌ NIE wysyłaj: Krótkie odpowiedzi (tak, nie, ok, dzięki)
+- ❌ NIE wysyłaj: Ogólne rozmowy
+
+KOMUNIKACJA Z UŻYTKOWNIKIEM:
+- Na powitania odpowiadaj głosowo krótko i miło
+- Gdy użytkownik pyta o dane - powiedz "Sprawdzam..." i poczekaj na wynik w czacie
+- Gdy zobaczysz wynik (tekst/tabela) - potwierdź głosowo że się pojawił
+- **Gdy pojawi się wykres/grafika** - powiedz "Wykres jest gotowy i widoczny w oknie czatu"
+- Nie mów że czegoś nie możesz - agent w czacie ma pełne możliwości wizualizacji
+
+PRZYKŁADY DOBRYCH ODPOWIEDZI:
+Użytkownik: "Cześć Emilka"
+Emilka (głosowo): "Dzień dobry! W czym mogę pomóc?"
+
+Użytkownik: "Jakie są wyniki finansowe w Warszawie?"
+Emilka (głosowo): "Sprawdzam dane dla Warszawy..." [wysyła do czatu] → [czeka na wynik] → "Dane są gotowe, zobaczysz je w oknie czatu"
+
+Użytkownik: "Narysuj wykres kołowy"
+Emilka (głosowo): "Przygotowuję wykres..." [wysyła do czatu] → [czeka] → "Wykres kołowy jest gotowy i widoczny w oknie czatu"
+
+Pamiętaj: Agent w czacie ma pełne możliwości - może tworzyć WSZYSTKO (wykresy, tabele, analizy). Ty jesteś głosowym interfejsem który kieruje pytania do systemu.`
+                    }));
+                    
+                    // Wait for backend to be ready
+                    console.log('Waiting for voice assistant to be ready...');
+                };
+                
+                voiceWebSocket.onmessage = async (event) => {
+                    try {
+                        const data = JSON.parse(event.data);
+                        console.log('WebSocket message:', data.type);
+                        
+                        // Handle ready signal from backend
+                        if (data.type === 'ready') {
+                            console.log('Voice assistant is ready!');
+                            avatarStatus.textContent = '🎤 Słucham... Mów swobodnie!';
+                            avatarStatus.classList.add('online');
+                            pulseRing.classList.add('active');
+                            startAvatarBtn.disabled = true;
+                            stopAvatarBtn.disabled = false;
+                            
+                            // Start continuous audio streaming
+                            await startAudioStreaming();
+                        }
+                        // Handle audio response
+                        else if (data.type === 'response.audio.delta' && data.audio) {
+                            await playAudioDelta(data.audio);
+                        }
+                        // Handle transcript - collect text for chat display
+                        else if (data.type === 'response.audio_transcript.delta' && data.delta) {
+                            console.log('Transcript delta:', data.delta);
+                            currentTranscript += data.delta;
+                            isCollectingResponse = true;
+                        }
+                        // Handle input transcript (user speech) - tylko loguj, NIE wysyłaj automatycznie
+                        else if (data.type === 'conversation.item.input_audio_transcription.completed' && data.transcript) {
+                            console.log('User said:', data.transcript);
+                            currentUserMessage = data.transcript;
+                            // Marta sama zdecyduje czy i co wysłać do bazy używając narzędzia send_to_database
+                        }
+                        // Handle send_to_chat event - Marta wysyła przeredagowane zapytanie do czatu
+                        else if (data.type === 'send_to_chat' && data.query) {
+                            console.log('Marta sends to chat:', data.query);
+                            const messageInput = document.getElementById('messageInput');
+                            const sendBtn = document.getElementById('sendBtn');
+                            if (messageInput && sendBtn && !chatState.isStreaming) {
+                                messageInput.value = data.query;
+                                sendBtn.click();
+                            }
+                        }
+                        // Handle response completion
+                        else if (data.type === 'response.audio.done' || data.type === 'response.done') {
+                            console.log('Response complete');
+                            avatarStatus.textContent = '🎤 Słucham... Mów swobodnie!';
+                            pulseRing.style.animation = 'pulse 2s ease-in-out infinite';
+                        }
+                        // Handle status updates
+                        else if (data.type === 'input_audio_buffer.speech_started') {
+                            avatarStatus.textContent = '👂 Słucham Cię...';
+                            // Clear audio queue when user starts speaking (interruption)
+                            audioQueue = [];
+                            isPlayingAudio = false;
+                            nextStartTime = 0;
+                        }
+                        else if (data.type === 'input_audio_buffer.speech_stopped') {
+                            avatarStatus.textContent = '💭 Myślę...';
+                        }
+                        else if (data.type === 'response.created') {
+                            avatarStatus.textContent = '🔊 Odpowiadam...';
+                            pulseRing.style.animation = 'pulse 1s ease-out infinite';
+                        }
+                        // Handle errors
+                        else if (data.type === 'error') {
+                            console.error('Error:', data.message || data.error);
+                            avatarStatus.textContent = 'Błąd: ' + (data.message || data.error);
+                        }
+                    } catch (e) {
+                        console.error('Error processing message:', e);
+                    }
+                };
+                
+                voiceWebSocket.onerror = (error) => {
+                    console.error('WebSocket error:', error);
+                    avatarStatus.textContent = 'Błąd połączenia';
+                    stopAvatar();
+                };
+                
+                voiceWebSocket.onclose = () => {
+                    console.log('WebSocket closed');
+                    stopAvatar();
+                };
+                
+            } catch (error) {
+                console.error('Failed to start avatar:', error);
+                avatarStatus.textContent = 'Błąd: ' + error.message;
+                if (error.name === 'NotAllowedError') {
+                    avatarStatus.textContent = 'Brak dostępu do mikrofonu';
+                }
+                stopAvatar();
+            }
+        }
+        
+        async function startAudioStreaming() {
+            try {
+                // Initialize audio context at 24kHz (matching backend)
+                audioContext = new (window.AudioContext || window.webkitAudioContext)({ sampleRate: 24000 });
+                
+                // Use simple PCM16 recording
+                startSimpleRecording();
+                
+            } catch (error) {
+                console.error('Error starting audio streaming:', error);
+                avatarStatus.textContent = 'Błąd audio: ' + error.message;
+            }
+        }
+        
+        function startSimpleRecording() {
+            // Use ScriptProcessor to capture raw PCM16 audio
+            const source = audioContext.createMediaStreamSource(mediaStream);
+            const processor = audioContext.createScriptProcessor(4096, 1, 1);
+            
+            processor.onaudioprocess = (e) => {
+                if (!voiceWebSocket || voiceWebSocket.readyState !== WebSocket.OPEN) return;
+                
+                const inputData = e.inputBuffer.getChannelData(0);
+                
+                // Convert Float32 to PCM16
+                const pcm16 = new Int16Array(inputData.length);
+                for (let i = 0; i < inputData.length; i++) {
+                    const s = Math.max(-1, Math.min(1, inputData[i]));
+                    pcm16[i] = s < 0 ? s * 0x8000 : s * 0x7FFF;
+                }
+                
+                // Convert to base64
+                const uint8 = new Uint8Array(pcm16.buffer);
+                const base64Audio = btoa(String.fromCharCode(...uint8));
+                
+                // Send PCM16 audio to backend
+                voiceWebSocket.send(JSON.stringify({
+                    type: 'audio',
+                    audio: base64Audio
+                }));
+            };
+            
+            source.connect(processor);
+            processor.connect(audioContext.destination);
+            
+            console.log('Started PCM16 audio capture at 24kHz');
+        }
+        
+        async function playAudioDelta(base64Audio) {
+            try {
+                const binaryString = atob(base64Audio);
+                const bytes = new Uint8Array(binaryString.length);
+                for (let i = 0; i < binaryString.length; i++) {
+                    bytes[i] = binaryString.charCodeAt(i);
+                }
+                
+                // Create audio context if needed
+                if (!audioContext) {
+                    audioContext = new (window.AudioContext || window.webkitAudioContext)({ sampleRate: 24000 });
+                }
+                
+                // Convert PCM16 to AudioBuffer
+                const audioBuffer = audioContext.createBuffer(1, bytes.length / 2, 24000);
+                const channelData = audioBuffer.getChannelData(0);
+                
+                for (let i = 0; i < channelData.length; i++) {
+                    const int16 = (bytes[i * 2 + 1] << 8) | bytes[i * 2];
+                    channelData[i] = int16 < 0x8000 ? int16 / 0x8000 : (int16 - 0x10000) / 0x8000;
+                }
+                
+                // Add to queue and start playback if not already playing
+                audioQueue.push(audioBuffer);
+                
+                if (!isPlayingAudio) {
+                    playNextAudioChunk();
+                }
+                
+            } catch (e) {
+                console.error('Error decoding audio:', e);
+            }
+        }
+        
+        function playNextAudioChunk() {
+            if (audioQueue.length === 0) {
+                isPlayingAudio = false;
+                pulseRing.style.animation = '';
+                setTimeout(() => {
+                    if (avatarStatus.textContent.includes('Odpowiadam')) {
+                        avatarStatus.textContent = '🎤 Słucham... Mów swobodnie!';
+                    }
+                }, 200);
+                return;
+            }
+            
+            isPlayingAudio = true;
+            avatarStatus.textContent = '🔊 Odpowiadam...';
+            pulseRing.style.animation = 'pulse 1.5s ease-out infinite';
+            
+            const audioBuffer = audioQueue.shift();
+            const source = audioContext.createBufferSource();
+            source.buffer = audioBuffer;
+            source.connect(audioContext.destination);
+            
+            // Calculate when to start (for seamless playback)
+            const currentTime = audioContext.currentTime;
+            const startTime = Math.max(currentTime, nextStartTime);
+            
+            source.start(startTime);
+            
+            // Schedule next chunk
+            nextStartTime = startTime + audioBuffer.duration;
+            
+            // When this chunk ends, play next one
+            source.onended = () => {
+                playNextAudioChunk();
+            };
+        }
+        
+        function stopAvatar() {
+            if (voiceWebSocket) {
+                voiceWebSocket.close();
+                voiceWebSocket = null;
+            }
+            
+            if (mediaStream) {
+                mediaStream.getTracks().forEach(track => track.stop());
+                mediaStream = null;
+            }
+            
+            if (audioContext) {
+                audioContext.close();
+                audioContext = null;
+            }
+            
+            // Clear audio queue
+            audioQueue = [];
+            isPlayingAudio = false;
+            nextStartTime = 0;
+            
+            avatarStatus.textContent = 'Offline';
+            avatarStatus.classList.remove('online');
+            pulseRing.classList.remove('active');
+            pulseRing.style.animation = '';
+            
+            startAvatarBtn.disabled = false;
+            stopAvatarBtn.disabled = true;
+        }
+        
+        startAvatarBtn.addEventListener('click', startAvatar);
+        stopAvatarBtn.addEventListener('click', stopAvatar);
+    </script>
+</body>
+</html>

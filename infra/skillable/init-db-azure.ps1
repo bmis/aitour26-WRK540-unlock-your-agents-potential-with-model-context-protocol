@@ -287,6 +287,10 @@ GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA retail TO store_manager;
 -- Grant default privileges for future objects
 ALTER DEFAULT PRIVILEGES IN SCHEMA retail GRANT SELECT, INSERT, UPDATE, DELETE ON TABLES TO store_manager;
 ALTER DEFAULT PRIVILEGES IN SCHEMA retail GRANT USAGE, SELECT ON SEQUENCES TO store_manager;
+
+-- CRITICAL: Disable BYPASSRLS for admin user to enforce Row Level Security
+-- Without this, RLS policies are ignored even with FORCE ROW LEVEL SECURITY
+ALTER ROLE zavaadmin NOBYPASSRLS;
 "@
             
             try {

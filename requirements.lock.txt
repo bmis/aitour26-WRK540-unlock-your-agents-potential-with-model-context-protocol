@@ -35,6 +35,8 @@ azure-ai-agents==1.2.0b4
     #   azure-ai-projects
 azure-ai-projects==1.0.0
     # via -r requirements.in
+azure-ai-voicelive==1.0.0
+    # via -r requirements.in
 azure-core==1.35.0
     # via
     #   azure-ai-agents

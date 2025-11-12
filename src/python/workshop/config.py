@@ -31,6 +31,20 @@ class Config:
         # Load and clean Application Insights connection string
         appinsights_raw = os.environ["APPLICATIONINSIGHTS_CONNECTION_STRING"]
         self._appinsights_connection_string: str = self._clean_env_value(appinsights_raw)
+        
+        # Voice Assistant / GPT Realtime API configuration
+        self._voicelive_endpoint: str = self._clean_env_value(
+            os.environ.get("AZURE_VOICELIVE_ENDPOINT", "")
+        )
+        self._voicelive_api_key: str = self._clean_env_value(
+            os.environ.get("AZURE_VOICELIVE_API_KEY", "")
+        )
+        self._voicelive_model: str = self._clean_env_value(
+            os.environ.get("VOICELIVE_MODEL", "gpt-realtime")
+        )
+        self._voicelive_voice: str = self._clean_env_value(
+            os.environ.get("VOICELIVE_VOICE", "en-US-AvaNeural")
+        )
 
         # Model parameters
         self._max_completion_tokens = 4 * 10240
@@ -41,7 +55,7 @@ class Config:
         # Chat/Response timeout settings
         self._response_timeout_seconds = 60
 
-        # Compute dev tunnel URL
+        # Compute dev tunnel URL (optional, only for development)
         self._dev_tunnel_url: str = self._compute_dev_tunnel_url()
 
         # Always log configuration info
@@ -62,12 +76,42 @@ class Config:
         logger.info("PROJECT_ENDPOINT: '%s'", self._project_endpoint)
         logger.info("APPLICATIONINSIGHTS_CONNECTION_STRING: '%s'", self._appinsights_connection_string)
         logger.info("DEV_TUNNEL_URL: '%s'", self._dev_tunnel_url)
+        logger.info("VOICELIVE_ENDPOINT: '%s'", self._voicelive_endpoint)
+        logger.info("VOICELIVE_MODEL: '%s'", self._voicelive_model)
+        logger.info("VOICELIVE_VOICE: '%s'", self._voicelive_voice)
 
     def _compute_dev_tunnel_url(self) -> str:
-        """Compute the dev tunnel URL at initialization time."""
+        """
+        Compute the MCP server URL.
+        - Production: Uses MCP_SERVER_URL env var (public MCP App Service)
+        - Development (Codespaces): uses dev tunnel for remote access
+        """
+        # Check for explicit MCP_SERVER_URL (production setup with separate MCP App Service)
+        mcp_server_url = os.environ.get("MCP_SERVER_URL")
+        if mcp_server_url:
+            logger.info("Using configured MCP_SERVER_URL: %s", mcp_server_url)
+            return mcp_server_url
+
+        # Check if we're in a production environment (Azure App Service)
+        if os.environ.get("WEBSITE_SITE_NAME") or os.environ.get("WEBSITE_INSTANCE_ID"):
+            logger.warning("Running in Azure App Service without MCP_SERVER_URL configured")
+            logger.warning("MCP tools will be disabled. Set MCP_SERVER_URL to enable database functionality")
+            return ""
+
+        # Check if explicitly disabled
+        if os.environ.get("DISABLE_DEV_TUNNEL", "").lower() == "true":
+            logger.info("Dev tunnel disabled - MCP tools will be unavailable")
+            return ""
+
         try:
             # Look for dev_tunnel.log in the shared scripts directory
             log_file_path = Path(__file__).parent / "dev_tunnel.log"
+
+            if not log_file_path.exists():
+                logger.warning("Dev tunnel log file not found - using localhost MCP server")
+                mcp_port = os.environ.get("MCP_SERVER_PORT", "8001")
+                return f"http://localhost:{mcp_port}/mcp"
+
             with log_file_path.open("r") as file:
                 for line in file:
                     line = line.strip()
@@ -78,15 +122,17 @@ class Config:
                         if len(urls) >= 2:
                             # Use the second URL and append /mcp
                             return urls[1].rstrip("/") + "/mcp"
+
             # remove the file if we reach here
             log_file_path.unlink(missing_ok=True)
-            raise RuntimeError(
-                "Dev tunnel URL not found in log file. Ensure the devtunnel is authenticated (devtunnel login) and running. Be sure to stop the Dev Tunnel task before restarting the application."
-            )
-        except (FileNotFoundError, Exception):
-            raise RuntimeError(
-                "The devtunnel log file not found or could not be read. Ensure the devtunnel is authenticated (devtunnel login) and running. Be sure to stop the Dev Tunnel task before restarting the application."
-            ) from None
+            logger.warning("Dev tunnel URL not found in log file - using localhost MCP server")
+            mcp_port = os.environ.get("MCP_SERVER_PORT", "8001")
+            return f"http://localhost:{mcp_port}/mcp"
+
+        except Exception as e:
+            logger.warning(f"Could not read dev tunnel log: {e} - using localhost MCP server")
+            mcp_port = os.environ.get("MCP_SERVER_PORT", "8001")
+            return f"http://localhost:{mcp_port}/mcp"
 
     # Properties for all configuration values
     @property
@@ -154,6 +200,26 @@ class Config:
     def response_timeout_seconds(self) -> int:
         """Returns the response timeout in seconds."""
         return self._response_timeout_seconds
+    
+    @property
+    def voicelive_endpoint(self) -> str:
+        """Returns the VoiceLive endpoint."""
+        return self._voicelive_endpoint
+    
+    @property
+    def voicelive_api_key(self) -> str:
+        """Returns the VoiceLive API key."""
+        return self._voicelive_api_key
+    
+    @property
+    def voicelive_model(self) -> str:
+        """Returns the VoiceLive model name."""
+        return self._voicelive_model
+    
+    @property
+    def voicelive_voice(self) -> str:
+        """Returns the VoiceLive voice name."""
+        return self._voicelive_voice
 
     class Rls:
         """RLS configuration for PostgreSQL Row Level Security."""

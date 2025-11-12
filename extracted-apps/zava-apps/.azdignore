@@ -1,0 +1,41 @@
+# Azure Developer CLI ignore file
+# Files and directories to exclude from azd deployment
+
+# Keep database.backup for restore during postprovision
+!database.backup
+
+# Exclude development files
+.git/
+.vscode/
+.idea/
+*.pyc
+__pycache__/
+.pytest_cache/
+.coverage
+htmlcov/
+*.log
+
+# Exclude build artifacts
+*.egg-info/
+dist/
+build/
+.eggs/
+
+# Exclude OS files
+.DS_Store
+Thumbs.db
+
+# Exclude test files
+tests/
+test_*.py
+*_test.py
+
+# Exclude documentation
+docs/
+*.md
+!README.md
+
+# Exclude CI/CD
+.github/
+.gitlab-ci.yml
+azure-pipelines.yml

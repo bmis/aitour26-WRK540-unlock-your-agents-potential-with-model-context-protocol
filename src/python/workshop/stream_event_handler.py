@@ -22,7 +22,12 @@ logger = logging.getLogger(__name__)
 class WebStreamEventHandler(AsyncAgentEventHandler[str]):
     """Handle LLM streaming events and tokens for web interface output."""
 
-    markdown_pattern = re.compile(r"!?\[[^\]]*\]\(sandbox:/mnt/data[^)]*\)")
+    # Match markdown images with local assistant paths (e.g., assistant-XXX\file.png)
+    markdown_image_local_pattern = re.compile(r"!\[[^\]]*\]\((assistant-[^)]+)\)")
+    # Match markdown images with external URLs
+    markdown_image_url_pattern = re.compile(r"!\[[^\]]*\]\((https://[^)]+)\)")
+    # Match markdown links to sandbox (should be filtered)
+    markdown_link_pattern = re.compile(r"\[[^\]]*\]\(sandbox:/mnt/data[^)]*\)")
 
     def __init__(self, utilities: Utilities, agents_client: AgentsClient) -> None:
         super().__init__()
@@ -84,30 +89,62 @@ class WebStreamEventHandler(AsyncAgentEventHandler[str]):
         return self._is_closed
 
     async def _process_buffered_text(self) -> None:
-        """Process buffered text, filtering out complete markdown image and link patterns."""
+        """Process buffered text, extracting external image links and filtering sandbox links."""
         if not self.text_buffer:
             return
 
-        # Look for complete markdown image and link patterns
-        matches = list(self.markdown_pattern.finditer(self.text_buffer))
+        # Log buffer content for debugging
+        if "![" in self.text_buffer and "http" in self.text_buffer:
+            logger.info("📊 Processing buffer with potential image link: %s", self.text_buffer[:200])
+
+        # Extract external image links (URLs starting with https://)
+        url_image_matches = list(self.markdown_image_url_pattern.finditer(self.text_buffer))
+
+        if url_image_matches:
+            # Send extracted images as file events
+            for match in url_image_matches:
+                image_url = match.group(1)
+                logger.info("📊 Extracted external image URL: %s", image_url)
+
+                # Send image info to client
+                file_info = {
+                    "file_name": image_url.split("/")[-1].replace("%5C", "_"),
+                    "relative_path": image_url,
+                    "url": image_url,
+                    "is_image": True,
+                    "attachment_name": "Generated chart",
+                }
+                await self.put_safely({"type": "file", "file_info": file_info})
+
+            # Remove markdown image patterns from text
+            filtered_text = self.markdown_image_url_pattern.sub("", self.text_buffer)
+        else:
+            filtered_text = self.text_buffer
+
+        # Also remove local assistant paths from markdown (they will be handled by on_thread_message)
+        filtered_text = self.markdown_image_local_pattern.sub("", filtered_text)
+
+        # Remove sandbox links
+        filtered_text = self.markdown_link_pattern.sub("", filtered_text)
+
+        # Look for potential start of markdown patterns
+        matches = list(self.markdown_link_pattern.finditer(filtered_text))
 
         if matches:
-            # Remove complete markdown image and link patterns
-            filtered_text = self.markdown_pattern.sub("", self.text_buffer)
+            # Remove complete sandbox link patterns
+            filtered_text = self.markdown_link_pattern.sub("", filtered_text)
 
             # Send the filtered text if there's any content left
-            if filtered_text:
+            if filtered_text.strip():
                 await self.put_safely({"type": "text", "content": filtered_text})
 
             # Clear the buffer since we processed complete patterns
             self.text_buffer = ""
         else:
             # Check if buffer might contain a partial markdown pattern
-            # Look for potential start of markdown image: ![ or link: [
-            # Also check for just ! which might be the start of ![
-            image_start_idx = self.text_buffer.rfind("![")
-            link_start_idx = self.text_buffer.rfind("[")
-            exclamation_idx = self.text_buffer.rfind("!")
+            image_start_idx = filtered_text.rfind("![")
+            link_start_idx = filtered_text.rfind("[")
+            exclamation_idx = filtered_text.rfind("!")
 
             # Determine the partial pattern start index
             partial_start_idx = -1
@@ -120,19 +157,20 @@ class WebStreamEventHandler(AsyncAgentEventHandler[str]):
                 if image_start_idx == -1 or link_start_idx > image_start_idx + 1:
                     partial_start_idx = link_start_idx
             # If we have a standalone ! that might become ![
-            elif exclamation_idx != -1 and exclamation_idx == len(self.text_buffer) - 1:
+            elif exclamation_idx != -1 and exclamation_idx == len(filtered_text) - 1:
                 partial_start_idx = exclamation_idx
 
             if partial_start_idx != -1:
                 # Keep potential partial pattern in buffer, send the rest
-                text_to_send = self.text_buffer[:partial_start_idx]
-                self.text_buffer = self.text_buffer[partial_start_idx:]
+                text_to_send = filtered_text[:partial_start_idx]
+                self.text_buffer = filtered_text[partial_start_idx:]
 
-                if text_to_send:
+                if text_to_send.strip():
                     await self.put_safely({"type": "text", "content": text_to_send})
             else:
                 # No potential patterns, send all buffered text
-                await self.put_safely({"type": "text", "content": self.text_buffer})
+                if filtered_text.strip():
+                    await self.put_safely({"type": "text", "content": filtered_text})
                 self.text_buffer = ""
 
         # Prevent buffer from growing too large
@@ -160,8 +198,14 @@ class WebStreamEventHandler(AsyncAgentEventHandler[str]):
         # Send file information to web interface
         if files:
             for file_info in files:
-                # logger.debug("Sending file info: %s", file_info)
+                logger.info("📊 Sending file to client: %s", file_info)
                 await self.put_safely({"type": "file", "file_info": file_info})
+        else:
+            logger.info(
+                "📊 No files found in message. image_contents: %s, attachments: %s",
+                bool(message.image_contents),
+                bool(message.attachments),
+            )
 
     async def on_thread_run(self, run: ThreadRun) -> None:
         """Handle thread run events"""
@@ -192,9 +236,34 @@ class WebStreamEventHandler(AsyncAgentEventHandler[str]):
         """Handle stream completion and flush any remaining buffered content."""
         # Flush any remaining content in the buffer
         if self.text_buffer:
-            # For final flush, remove any markdown images and links but send remaining content
-            filtered_text = self.markdown_pattern.sub("", self.text_buffer)
-            if filtered_text:
+            # Log final buffer for debugging
+            if "![" in self.text_buffer and "http" in self.text_buffer:
+                logger.info("📊 Final buffer with potential image link: %s", self.text_buffer[:200])
+
+            # Extract any remaining external image links
+            url_image_matches = list(self.markdown_image_url_pattern.finditer(self.text_buffer))
+
+            if url_image_matches:
+                # Send extracted images as file events
+                for match in url_image_matches:
+                    image_url = match.group(1)
+                    logger.info("📊 Extracted external image URL on done: %s", image_url)
+
+                    file_info = {
+                        "file_name": image_url.split("/")[-1].replace("%5C", "_"),
+                        "relative_path": image_url,
+                        "url": image_url,
+                        "is_image": True,
+                        "attachment_name": "Generated chart",
+                    }
+                    await self.put_safely({"type": "file", "file_info": file_info})
+
+            # For final flush, remove markdown images and sandbox links
+            filtered_text = self.markdown_image_url_pattern.sub("", self.text_buffer)
+            filtered_text = self.markdown_image_local_pattern.sub("", filtered_text)
+            filtered_text = self.markdown_link_pattern.sub("", filtered_text)
+
+            if filtered_text.strip():
                 await self.put_safely({"type": "text", "content": filtered_text})
             self.text_buffer = ""
 
